@@ -6,6 +6,7 @@ Command-line tool, Rust library and SDKs for [Yasumaro](https://yasumaro.belaywo
 [![License](https://img.shields.io/github/license/belay-works/yasumaro-client)](LICENSE)
 [![Rust 1.85+](https://img.shields.io/badge/rust-1.85%2B-orange?logo=rust)](Cargo.toml)
 [![API docs](https://img.shields.io/badge/API-OpenAPI-6BA539?logo=openapiinitiative&logoColor=white)](https://yasumaro.belayworks.dev/openapi.yaml)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/belayworks)
 
 [日本語](README.md)
 
