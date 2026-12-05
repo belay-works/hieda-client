@@ -1,0 +1,25 @@
+{
+  "name": "yasumaro",
+  "version": "0.1.0",
+  "description": "Thin client for the Yasumaro Japanese OCR API (fetch only; Node and browsers)",
+  "license": "Apache-2.0",
+  "author": "Belay Works",
+  "homepage": "https://yasumaro.belayworks.dev",
+  "repository": { "type": "git", "url": "git+https://github.com/belay-works/yasumaro-client.git", "directory": "packages/typescript" },
+  "keywords": ["ocr", "japanese", "yasumaro"],
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "files": ["dist", "README.md"],
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

@@ -1,0 +1,9 @@
+target/
+/node_modules/
+packages/typescript/node_modules/
+packages/typescript/dist/
+packages/python/.venv/
+__pycache__/
+*.pyc
+.env
+dist/

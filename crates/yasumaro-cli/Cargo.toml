@@ -1,0 +1,26 @@
+[package]
+name = "yasumaro-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+description = "Command-line tool and MCP server for the Yasumaro Japanese OCR API"
+readme = "../../README.md"
+keywords = ["ocr", "japanese", "yasumaro"]
+
+[[bin]]
+name = "yasumaro"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4.6.8", features = ["derive"] }
+serde_json = "1.0.154"
+yasumaro = { version = "0.1.0", path = "../yasumaro" }
+
+[dev-dependencies]
+image = { version = "0.25.9", default-features = false, features = ["png"] }
+tempfile = "3.27.0"
+tiny_http = "0.12.0"

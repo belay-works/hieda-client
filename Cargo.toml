@@ -1,0 +1,24 @@
+[workspace]
+resolver = "3"
+members = ["crates/yasumaro", "crates/yasumaro-cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+repository = "https://github.com/belay-works/yasumaro-client"
+homepage = "https://yasumaro.belayworks.dev"
+authors = ["Belay Works"]
+rust-version = "1.85"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+# 画像の処理は最適化しないと試験が遅い(4 MB を超える画像を縮める試験で 1 分かかった)
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.dev.package.yasumaro]
+opt-level = 2

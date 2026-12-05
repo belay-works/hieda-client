@@ -1,0 +1,28 @@
+[package]
+name = "yasumaro"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+description = "Client library for the Yasumaro Japanese OCR API: API client, image preparation, batch reading and output formats"
+readme = "../../README.md"
+keywords = ["ocr", "japanese", "yasumaro"]
+
+[dependencies]
+dirs = "7.0.0"
+glob = "0.3.4"
+hex = "0.4.3"
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.11.1"
+toml = "1.2.1"
+ureq = "2"
+
+[dev-dependencies]
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+tempfile = "3.27.0"
+tiny_http = "0.12.0"

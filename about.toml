@@ -1,0 +1,13 @@
+# cargo-about の設定。THIRD_PARTY_LICENSES を作るときに使う(作り方は README の「開発」)。
+# 依存が使っているライセンスだけを並べる。新しいライセンスの依存が入ったら、配布してよいか確かめてから足す。
+ignore-dev-dependencies = true
+ignore-build-dependencies = true
+accepted = [
+    "Apache-2.0",
+    "MIT",
+    "BSD-3-Clause",
+    "ISC",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "CDLA-Permissive-2.0",
+]
