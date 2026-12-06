@@ -5,12 +5,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Changed
-
-- **Breaking:** renamed the product from Yasumaro to Hieda: crates `hieda` / `hieda-cli`, executable `hieda`, `HIEDA_*` environment variables, `~/.config/hieda/` and the `hieda` cache directory, `.hieda-state.jsonl`, MCP server name `hieda`, Python package `hieda`, npm package `hieda`, default endpoint `https://hieda.belayworks.dev`. Requests now send `X-Hieda-Retain` instead of `X-Jpo-Retain`.
-
-## [0.1.0]
-
 ### Added
 
 - `hieda` CLI with the `ocr`, `prepare`, `usage`, `config` and `mcp` commands.
@@ -23,5 +17,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Agent Skill for the CLI.
 - Prebuilt binaries for Linux, macOS and Windows, with `THIRD_PARTY_LICENSES`.
 
-[Unreleased]: https://github.com/belay-works/hieda-client/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/belay-works/hieda-client/releases/tag/v0.1.0
+### Changed
+
+- **Breaking:** renamed the product from Yasumaro to Hieda: crates `hieda` / `hieda-cli`, executable `hieda`, `HIEDA_*` environment variables, `~/.config/hieda/` and the `hieda` cache directory, `.hieda-state.jsonl`, MCP server name `hieda`, Python package `hieda`, npm package `hieda`, default endpoint `https://hieda.belayworks.dev`. Requests now send `X-Hieda-Retain` instead of `X-Jpo-Retain`.
