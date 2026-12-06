@@ -61,7 +61,7 @@ hieda prepare id.jpg -o check.jpg --mask 100,200,600,260   # 送る画像だけ�
 | `alto` | ALTO 4。1 行ごとに `TextLine` |
 | `csv` | `file,index,text,confidence,vertical,x0,y0,x1,y1` |
 
-何枚も読むとき、同時に送る数は `-j` で変えられます(既定 4)。`--out` を付けると、書き終えたファイルを `<out>/.hieda-state.jsonl` に記録します。同じコマンドをもう一度実行すると、済んだファイルは飛ばします。
+何枚も読むとき、同時に送る数は `-j` で変えられます(既定 2)。サーバーはアカウントごとに同時 2 件までしか受けないので、それより多くしても速くなりません(超えた分は 429 `too_many_concurrent` を受け、Retry-After のあと送り直します)。`--out` を付けると、書き終えたファイルを `<out>/.hieda-state.jsonl` に記録します。同じコマンドをもう一度実行すると、済んだファイルは飛ばします。
 
 ### 設定
 
@@ -70,7 +70,7 @@ API キーは環境変数か TOML の設定ファイルに置きます。設定�
 ```toml
 api_key = "hieda_live_..."
 retain = false     # 毎回 --no-retain を付けたのと同じ
-# jobs = 4
+# jobs = 2
 # cache = false
 ```
 

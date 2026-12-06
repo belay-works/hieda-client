@@ -1,13 +1,16 @@
 /**
  * Hieda(日本語 OCR の API)の薄いクライアント。fetch だけを使う(Node 18 以上・ブラウザ)。
  *
- * 送り直し: 429 rate_limited は Retry-After の秒数(+1)だけ待って maxRetries 回まで。502・504 などの 5xx は 2・4 秒待って 2 回まで
+ * 送り直し: 429 rate_limited(1 分あたりの回数)と too_many_concurrent(アカウントごとの同時の数。サーバーは同時 2 件まで)は
+ * Retry-After の秒数(+1。無ければ 5 秒)だけ待って、合わせて maxRetries 回まで。502・504 などの 5xx は 2・4 秒待って 2 回まで
  * (推論の失敗・時間切れは課金されない)。通信の誤りは送り直さない(サーバーが読み終えて課金していることがあるため)。
  * ブラウザから直接呼ぶときは、管理画面でキーに「許可する Origin」を設定する。キーは利用者の手元に置かれる前提で扱う。
  */
 
 export const DEFAULT_BASE_URL = "https://hieda.belayworks.dev";
 export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+/** Retry-After を待って送り直す 429。rate_limited はキーの 1 分あたりの回数、too_many_concurrent はアカウントの同時の数 */
+const WAIT_AND_RETRY: readonly string[] = ["rate_limited", "too_many_concurrent"];
 
 export type Line = { text: string; bbox: [number, number, number, number]; confidence: number; vertical: boolean };
 export type Block = {
@@ -141,7 +144,7 @@ export class Client {
       const retryAfter = ra && /^\d+$/.test(ra.trim()) ? Number(ra) : undefined;
       const code = json?.error?.code ?? json?.message ?? "error";
       const err = new HiedaError(res.status, code, json?.error?.message ?? json?.message ?? "", requestId, retryAfter);
-      if (res.status === 429 && code === "rate_limited" && rateTries < this.#maxRetries) {
+      if (res.status === 429 && WAIT_AND_RETRY.includes(code) && rateTries < this.#maxRetries) {
         const wait = (retryAfter ?? 4) + 1;
         if (wait <= 120) { rateTries++; await this.#sleep(wait * 1000); continue; }
       }

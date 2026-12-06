@@ -105,6 +105,27 @@ fn rate_limited_follows_retry_after() {
 }
 
 #[test]
+fn too_many_concurrent_is_retried_after_retry_after() {
+    // サーバーはアカウントごとに同時 2 件まで。超えると 429 too_many_concurrent と Retry-After: 5
+    let m = Mock::start(|n, _| {
+        if n == 0 {
+            Reply::json(
+                429,
+                json!({"error": {"code": "too_many_concurrent", "message": "同時に 2 枚まで"}}),
+            )
+            .with("Retry-After", "5")
+        } else {
+            Reply::json(200, ok_lines())
+        }
+    });
+    client(&m)
+        .ocr(&png(8, 8, 0), "image/png", &OcrOptions::default())
+        .unwrap();
+    assert_eq!(m.count(), 2);
+    assert_eq!(slept(), vec![Duration::from_secs(6)]);
+}
+
+#[test]
 fn quota_exceeded_is_not_retried() {
     let m = Mock::start(|_, _| {
         Reply::json(

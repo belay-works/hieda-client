@@ -61,7 +61,7 @@ Run `hieda --help` and `hieda <command> --help` for every option.
 | `alto` | ALTO 4, one `TextLine` per line |
 | `csv` | `file,index,text,confidence,vertical,x0,y0,x1,y1` |
 
-When reading many files, `-j` sets how many requests run at once (default 4). With `--out`, progress is recorded in `<out>/.hieda-state.jsonl`, so running the same command again skips finished files.
+When reading many files, `-j` sets how many requests run at once (default 2). The server accepts at most 2 concurrent requests per account, so a higher value does not make it faster (extra requests get 429 `too_many_concurrent` and are retried after Retry-After). With `--out`, progress is recorded in `<out>/.hieda-state.jsonl`, so running the same command again skips finished files.
 
 ### Configuration
 
@@ -70,7 +70,7 @@ The API key can come from the environment or a TOML config file. `hieda config` 
 ```toml
 api_key = "hieda_live_..."
 retain = false     # same as --no-retain on every call
-# jobs = 4
+# jobs = 2
 # cache = false
 ```
 

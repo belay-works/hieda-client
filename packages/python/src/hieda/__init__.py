@@ -6,7 +6,8 @@
     r = c.ocr(b"...", format="lines", layout=True, retain=False)
     c.usage()                          # {"free_remaining": ..., "prepaid_remaining": ..., "metered_this_month": ...}
 
-送り直し: 429 rate_limited は Retry-After の秒数(+1)だけ待って max_retries 回まで。502・504 などの 5xx は 2・4 秒待って 2 回まで
+送り直し: 429 rate_limited(1 分あたりの回数)と too_many_concurrent(アカウントごとの同時の数。サーバーは同時 2 件まで)は
+Retry-After の秒数(+1。無ければ 5 秒)だけ待って、合わせて max_retries 回まで。502・504 などの 5xx は 2・4 秒待って 2 回まで
 (推論の失敗・時間切れは課金されない)。送ったあとの通信の誤りは送り直さない(サーバーが読み終えて課金していることがあるため)。
 画像は 4 MB まで。縮める・メタデータを消すなどの下ごしらえはしない(CLI の hieda はする)。
 """
@@ -26,6 +27,8 @@ __version__ = "0.1.0"
 
 DEFAULT_BASE_URL = "https://hieda.belayworks.dev"
 MAX_IMAGE_BYTES = 4 * 1024 * 1024
+# Retry-After を待って送り直す 429。rate_limited はキーの 1 分あたりの回数、too_many_concurrent はアカウントの同時の数
+_WAIT_AND_RETRY = ("rate_limited", "too_many_concurrent")
 
 
 class HiedaError(Exception):
@@ -117,7 +120,7 @@ class Client:
                     return json.loads(r.read())
             except urllib.error.HTTPError as e:
                 err = _error(e)
-                if err.status == 429 and err.code == "rate_limited" and rate_tries < self.max_retries:
+                if err.status == 429 and err.code in _WAIT_AND_RETRY and rate_tries < self.max_retries:
                     wait = (err.retry_after if err.retry_after is not None else 4) + 1
                     if wait <= 120:
                         rate_tries += 1

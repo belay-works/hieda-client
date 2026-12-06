@@ -21,9 +21,9 @@ use crate::error::Error;
 use crate::output;
 use crate::prepare::{self, PrepareOptions};
 
-/// 同時に送る数の既定。2026-11-19 にサーバーの不具合(同時に送ると行の文字が入れ替わる)で一時 1 にしていたが、
-/// サーバーが直ったので 4 に戻した(README の「既知の問題」)
-pub const DEFAULT_JOBS: usize = 4;
+/// 同時に送る数の既定。サーバーはアカウントごとに同時 2 件まで(超えると 429 `too_many_concurrent`)なので 2 に合わせる。
+/// 2026-11-19 にはサーバーの不具合(同時に送ると行の文字が入れ替わる)で一時 1 にしていた
+pub const DEFAULT_JOBS: usize = 2;
 
 const IMAGE_EXT: [&str; 4] = ["png", "jpg", "jpeg", "webp"];
 

@@ -1,7 +1,8 @@
 //! API を呼ぶ。
 //!
 //! 送り直しの規則([`retry_delay`]):
-//! - 429 `rate_limited`: `Retry-After` の秒数だけ待つ(無ければ 5 秒)。`max_rate_limit_retries` 回まで
+//! - 429 `rate_limited`(キーの 1 分あたりの回数)と `too_many_concurrent`(アカウントの同時の数。サーバーは
+//!   同時 2 件まで・Retry-After 5 秒): `Retry-After` の秒数 +1 だけ待つ(無ければ 5 秒)。合わせて `max_rate_limit_retries` 回まで
 //! - 5xx(502 `inference_failed`・504 `inference_timeout` など。課金されない)と、つなげなかった誤り
 //!   (`connect`。名前が引けない・接続を断られた): 2・4 秒…と待って `max_server_retries` 回まで
 //! - 送ったあとの通信の誤り(読み取りの時間切れ・切断。`network`)は送り直さない。サーバーが読み終えて
@@ -44,11 +45,11 @@ impl Default for RetryPolicy {
 /// `attempt` 回目(0 から)の失敗のあと、どれだけ待って送り直すか。送り直さないなら `None`
 pub fn retry_delay(err: &ApiError, attempt: u32, policy: &RetryPolicy) -> Option<Duration> {
     match err.status {
-        429 if err.code == "rate_limited" => {
+        429 if err.code == "rate_limited" || err.code == "too_many_concurrent" => {
             if attempt >= policy.max_rate_limit_retries {
                 return None;
             }
-            // 次の分が始まるまでの秒数。境目でずれないよう 1 秒足す
+            // rate_limited は次の分が始まるまでの秒数、too_many_concurrent は空くまでの目安。境目でずれないよう 1 秒足す
             let wait = Duration::from_secs(err.retry_after.unwrap_or(4) + 1);
             (wait <= policy.max_wait).then_some(wait)
         }
@@ -339,6 +340,27 @@ mod tests {
         assert_eq!(
             retry_delay(&err(429, "rate_limited", None), 0, &p),
             Some(Duration::from_secs(5))
+        );
+    }
+
+    #[test]
+    fn too_many_concurrent_waits_like_rate_limited() {
+        let p = RetryPolicy::default();
+        assert_eq!(
+            retry_delay(&err(429, "too_many_concurrent", Some(5)), 0, &p),
+            Some(Duration::from_secs(6))
+        );
+        assert_eq!(
+            retry_delay(&err(429, "too_many_concurrent", None), 0, &p),
+            Some(Duration::from_secs(5))
+        );
+        assert!(
+            retry_delay(
+                &err(429, "too_many_concurrent", Some(5)),
+                p.max_rate_limit_retries,
+                &p
+            )
+            .is_none()
         );
     }
 

@@ -43,6 +43,15 @@ test("rate_limited waits Retry-After + 1 seconds", async () => {
   assert.equal(m.seen.length, 2);
 });
 
+test("too_many_concurrent waits Retry-After + 1 seconds", async () => {
+  // サーバーはアカウントごとに同時 2 件まで。超えると 429 too_many_concurrent と Retry-After: 5
+  const m = mock([[429, { error: { code: "too_many_concurrent", message: "x" } }, { "retry-after": "5" }], [200, LINES]]);
+  const r = await m.client.ocr(PNG, "lines");
+  assert.equal(r.lines[0].text, "買い物メモ");
+  assert.deepEqual(m.slept, [6000]);
+  assert.equal(m.seen.length, 2);
+});
+
 test("quota_exceeded is not retried", async () => {
   const m = mock([[429, { error: { code: "quota_exceeded", message: "上限" } }]]);
   await assert.rejects(m.client.ocr(PNG), (e: HiedaError) => e.code === "quota_exceeded" && e.exitCode === 4 && e.requestId === "req-ts");

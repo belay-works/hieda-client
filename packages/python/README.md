@@ -20,7 +20,7 @@ for line in r["lines"]:
 print(c.usage())
 ```
 
-Rate-limited and 5xx responses are retried with the same rules as the CLI. Images must already be PNG, JPEG or WebP under 4 MB; for metadata removal, shrinking, caching and batch reading, use the [`hieda` CLI](../../README.en.md).
+429 `rate_limited` and `too_many_concurrent` (the server accepts 2 concurrent requests per account) and 5xx responses are retried with the same rules as the CLI. Images must already be PNG, JPEG or WebP under 4 MB; for metadata removal, shrinking, caching and batch reading, use the [`hieda` CLI](../../README.en.md).
 
 ## Development
 

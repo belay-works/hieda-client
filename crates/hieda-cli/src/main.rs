@@ -82,7 +82,7 @@ struct OcrArgs {
     /// 1 枚ずつファイルに書くフォルダ(<名前>.<形式の拡張子>)。無ければ標準出力
     #[arg(short, long, value_name = "DIR")]
     out: Option<PathBuf>,
-    /// 同時に送る数(既定 4。設定ファイルの jobs)
+    /// 同時に送る数(既定 2。サーバーはアカウントごとに同時 2 件まで。設定ファイルの jobs)
     #[arg(short, long, value_name = "N")]
     jobs: Option<usize>,
     /// 送った画像と結果をサーバーに保持させない(X-Hieda-Retain: false)

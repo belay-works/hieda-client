@@ -68,6 +68,15 @@ class ClientTest(unittest.TestCase):
         self.assertEqual(len(m.seen), 2)
         m.close()
 
+    def test_too_many_concurrent_waits(self):
+        # サーバーはアカウントごとに同時 2 件まで。超えると 429 too_many_concurrent と Retry-After: 5
+        m = Mock([(429, {"error": {"code": "too_many_concurrent", "message": "x"}}, {"Retry-After": "5"}), (200, LINES, {})])
+        r = self.client(m).ocr(PNG, format="lines")
+        self.assertEqual(r["lines"][0]["text"], "買い物メモ")
+        self.assertEqual(self.slept, [6])
+        self.assertEqual(len(m.seen), 2)
+        m.close()
+
     def test_quota_is_not_retried(self):
         m = Mock([(429, {"error": {"code": "quota_exceeded", "message": "上限"}}, {})])
         with self.assertRaises(HiedaError) as c:
