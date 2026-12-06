@@ -1,13 +1,13 @@
 [project]
-name = "yasumaro"
+name = "hieda"
 version = "0.1.0"
-description = "Thin client for the Yasumaro Japanese OCR API (standard library only)"
+description = "Thin client for the Hieda Japanese OCR API (standard library only)"
 readme = "README.md"
 license = "Apache-2.0"
 authors = [{ name = "Belay Works" }]
 requires-python = ">=3.9"
 dependencies = []
-keywords = ["ocr", "japanese", "yasumaro"]
+keywords = ["ocr", "japanese", "hieda"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "Natural Language :: Japanese",
@@ -15,12 +15,12 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://yasumaro.belayworks.dev"
-Repository = "https://github.com/belay-works/yasumaro-client"
+Homepage = "https://hieda.belayworks.dev"
+Repository = "https://github.com/belay-works/hieda-client"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/yasumaro"]
+packages = ["src/hieda"]

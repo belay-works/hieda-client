@@ -1,4 +1,4 @@
-//! yasumaro — Yasumaro(日本語 OCR の API)の CLI と MCP サーバー。
+//! hieda — Hieda(日本語 OCR の API)の CLI と MCP サーバー。
 //!
 //! 終わりの番号: 0 = 成功 / 2 = 使い方・画像の誤り / 3 = キーの誤り / 4 = 払えない・上限 / 5 = 推論の失敗・時間切れ・通信。
 //! 何枚も読んだときは、失敗したもののうちいちばん大きい番号。
@@ -13,18 +13,18 @@ use std::process::ExitCode;
 use std::sync::Mutex;
 
 use clap::{Args, Parser, Subcommand};
-use yasumaro::batch::{self, Outcome, ReadOptions, StateFile};
-use yasumaro::cache::Cache;
-use yasumaro::config::Config;
-use yasumaro::output::{self, Format};
-use yasumaro::prepare::{self, PrepareOptions, Rect};
-use yasumaro::{Client, Error, OcrOptions};
+use hieda::batch::{self, Outcome, ReadOptions, StateFile};
+use hieda::cache::Cache;
+use hieda::config::Config;
+use hieda::output::{self, Format};
+use hieda::prepare::{self, PrepareOptions, Rect};
+use hieda::{Client, Error, OcrOptions};
 
 const AFTER_HELP: &str = "終わりの番号: 0 = 成功 / 2 = 使い方・画像の誤り / 3 = キーの誤り / 4 = 払えない・上限 / 5 = 推論の失敗・時間切れ・通信\n\
-環境変数: YASUMARO_API_KEY(API キー)・YASUMARO_BASE_URL(接続先)・YASUMARO_RETAIN(false で保持しない)・YASUMARO_CONFIG・YASUMARO_CACHE_DIR";
+環境変数: HIEDA_API_KEY(API キー)・HIEDA_BASE_URL(接続先)・HIEDA_RETAIN(false で保持しない)・HIEDA_CONFIG・HIEDA_CACHE_DIR";
 
 #[derive(Parser)]
-#[command(name = "yasumaro", version, about = "Yasumaro(日本語の手書き・レシート・印刷を行ごとに読む OCR の API)の CLI", after_help = AFTER_HELP)]
+#[command(name = "hieda", version, about = "Hieda(日本語の手書き・レシート・印刷を行ごとに読む OCR の API)の CLI", after_help = AFTER_HELP)]
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,
@@ -85,16 +85,16 @@ struct OcrArgs {
     /// 同時に送る数(既定 4。設定ファイルの jobs)
     #[arg(short, long, value_name = "N")]
     jobs: Option<usize>,
-    /// 送った画像と結果をサーバーに保持させない(X-Jpo-Retain: false)
+    /// 送った画像と結果をサーバーに保持させない(X-Hieda-Retain: false)
     #[arg(long, conflicts_with = "retain")]
     no_retain: bool,
-    /// 保持させる(X-Jpo-Retain: true。設定で「保持しない」を既定にしたときに、この回だけ戻す)
+    /// 保持させる(X-Hieda-Retain: true。設定で「保持しない」を既定にしたときに、この回だけ戻す)
     #[arg(long)]
     retain: bool,
     /// 手元のキャッシュを使わない(同じ画像でも送り直してクレジットを使う)
     #[arg(long)]
     no_cache: bool,
-    /// 続きからの記録のファイル(既定は --out のフォルダの .yasumaro-state.jsonl)
+    /// 続きからの記録のファイル(既定は --out のフォルダの .hieda-state.jsonl)
     #[arg(long, value_name = "FILE")]
     state: Option<PathBuf>,
     /// 続きからの記録を使わない(全部読み直す。キャッシュは使う)
@@ -129,7 +129,7 @@ fn main() -> ExitCode {
     match r {
         Ok(code) => ExitCode::from(code as u8),
         Err(e) => {
-            eprintln!("yasumaro: {e}");
+            eprintln!("hieda: {e}");
             ExitCode::from(e.exit_code() as u8)
         }
     }
@@ -295,7 +295,7 @@ fn cmd_ocr(a: OcrArgs) -> Result<i32, Error> {
         (Some(o), false) => Some(StateFile::open(
             a.state
                 .clone()
-                .unwrap_or_else(|| o.join(".yasumaro-state.jsonl")),
+                .unwrap_or_else(|| o.join(".hieda-state.jsonl")),
         )?),
         _ => None,
     };

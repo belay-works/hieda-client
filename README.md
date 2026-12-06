@@ -1,16 +1,16 @@
-# yasumaro-client
+# hieda-client
 
-日本語の手書き・レシート・印刷物・縦書きを読む OCR の API [Yasumaro](https://yasumaro.belayworks.dev) の CLI、Rust ライブラリ、SDK です。
+日本語の手書き・レシート・印刷物・縦書きを読む OCR の API [Hieda](https://hieda.belayworks.dev) の CLI、Rust ライブラリ、SDK です。
 
-[![CI](https://github.com/belay-works/yasumaro-client/actions/workflows/ci.yml/badge.svg)](https://github.com/belay-works/yasumaro-client/actions/workflows/ci.yml)
-[![License](https://img.shields.io/github/license/belay-works/yasumaro-client)](LICENSE)
+[![CI](https://github.com/belay-works/hieda-client/actions/workflows/ci.yml/badge.svg)](https://github.com/belay-works/hieda-client/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/belay-works/hieda-client)](LICENSE)
 [![Rust 1.85+](https://img.shields.io/badge/rust-1.85%2B-orange?logo=rust)](Cargo.toml)
-[![API docs](https://img.shields.io/badge/API-OpenAPI-6BA539?logo=openapiinitiative&logoColor=white)](https://yasumaro.belayworks.dev/openapi.yaml)
+[![API docs](https://img.shields.io/badge/API-OpenAPI-6BA539?logo=openapiinitiative&logoColor=white)](https://hieda.belayworks.dev/openapi.yaml)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/belayworks)
 
 [English](README.en.md)
 
-- `yasumaro` は 1 つの実行ファイルで、ファイル・フォルダ・glob をまとめて読めます。MCP サーバーとしても動きます。
+- `hieda` は 1 つの実行ファイルで、ファイル・フォルダ・glob をまとめて読めます。MCP サーバーとしても動きます。
 - 送る前に位置情報などのメタデータを消し、EXIF の向きを画素に反映し、指定した矩形を黒く塗ります。4 MB を超える画像は、細かい字が潰れない大きさまで縮めて送ります。
 - 応答を画像のハッシュで手元にキャッシュするので、同じ画像で二重に課金されません。途中で止まったまとめ読みは同じコマンドで続きから再開できます。
 - 出力の形式はテキスト、行ごとの信頼度、JSON、表を HTML で埋め込んだ Markdown、hOCR、ALTO、CSV から選べます。
@@ -18,20 +18,20 @@
 ## インストール
 
 ```sh
-cargo install --git https://github.com/belay-works/yasumaro-client yasumaro-cli --locked
+cargo install --git https://github.com/belay-works/hieda-client hieda-cli --locked
 ```
 
-Rust 1.85 以上が必要です。タグを打った版では Linux・macOS・Windows の実行ファイルを [Releases](https://github.com/belay-works/yasumaro-client/releases) に置きます。
+Rust 1.85 以上が必要です。タグを打った版では Linux・macOS・Windows の実行ファイルを [Releases](https://github.com/belay-works/hieda-client/releases) に置きます。
 
 ## クイックスタート
 
-Yasumaro の管理画面で API キー(`jpo_live_...`)を発行してから、次を実行します。
+Hieda の管理画面で API キー(`hieda_live_...`)を発行してから、次を実行します(以前に発行した `jpo_live_...` のキーもそのまま使えます)。
 
 ```console
-$ export YASUMARO_API_KEY=jpo_live_...
-$ yasumaro usage
+$ export HIEDA_API_KEY=hieda_live_...
+$ hieda usage
 {"free_remaining":300,"prepaid_remaining":0,"metered_this_month":0}
-$ yasumaro ocr memo.jpg --format lines
+$ hieda ocr memo.jpg --format lines
 0.999	h	買い物メモ
 1.000	h	・牛乳 2本
 1.000	h	・食パン(6枚切り)
@@ -41,15 +41,15 @@ $ yasumaro ocr memo.jpg --format lines
 ## 使い方
 
 ```sh
-yasumaro ocr memo.jpg                          # 文字だけ
-yasumaro ocr invoice.jpg --format md           # 読む順のブロック。表は HTML
-yasumaro ocr scans/ --format json --out out/   # 1 枚ずつ out/<名前>.json に書く
-yasumaro ocr 'scans/*.jpg' --format csv > lines.csv
-yasumaro ocr id.jpg --mask 100,200,600,260 --no-retain
-yasumaro prepare id.jpg -o check.jpg --mask 100,200,600,260   # 送る画像だけを書き出す(API は呼ばない)
+hieda ocr memo.jpg                          # 文字だけ
+hieda ocr invoice.jpg --format md           # 読む順のブロック。表は HTML
+hieda ocr scans/ --format json --out out/   # 1 枚ずつ out/<名前>.json に書く
+hieda ocr 'scans/*.jpg' --format csv > lines.csv
+hieda ocr id.jpg --mask 100,200,600,260 --no-retain
+hieda prepare id.jpg -o check.jpg --mask 100,200,600,260   # 送る画像だけを書き出す(API は呼ばない)
 ```
 
-オプションの一覧は `yasumaro --help` と `yasumaro <コマンド> --help` で確認できます。
+オプションの一覧は `hieda --help` と `hieda <コマンド> --help` で確認できます。
 
 | `--format` | 出力 |
 |---|---|
@@ -61,14 +61,14 @@ yasumaro prepare id.jpg -o check.jpg --mask 100,200,600,260   # 送る画像だ�
 | `alto` | ALTO 4。1 行ごとに `TextLine` |
 | `csv` | `file,index,text,confidence,vertical,x0,y0,x1,y1` |
 
-何枚も読むとき、同時に送る数は `-j` で変えられます(既定 4)。`--out` を付けると、書き終えたファイルを `<out>/.yasumaro-state.jsonl` に記録します。同じコマンドをもう一度実行すると、済んだファイルは飛ばします。
+何枚も読むとき、同時に送る数は `-j` で変えられます(既定 4)。`--out` を付けると、書き終えたファイルを `<out>/.hieda-state.jsonl` に記録します。同じコマンドをもう一度実行すると、済んだファイルは飛ばします。
 
 ### 設定
 
-API キーは環境変数か TOML の設定ファイルに置きます。設定ファイルの場所は `yasumaro config` で表示されます(Linux では `~/.config/yasumaro/config.toml`。`YASUMARO_CONFIG` で変更可)。
+API キーは環境変数か TOML の設定ファイルに置きます。設定ファイルの場所は `hieda config` で表示されます(Linux では `~/.config/hieda/config.toml`。`HIEDA_CONFIG` で変更可)。
 
 ```toml
-api_key = "jpo_live_..."
+api_key = "hieda_live_..."
 retain = false     # 毎回 --no-retain を付けたのと同じ
 # jobs = 4
 # cache = false
@@ -78,11 +78,11 @@ retain = false     # 毎回 --no-retain を付けたのと同じ
 
 | 環境変数 | 用途 |
 |---|---|
-| `YASUMARO_API_KEY` | API キー(設定ファイルより優先) |
-| `YASUMARO_BASE_URL` | 接続先 |
-| `YASUMARO_RETAIN` | `false` でサーバーに画像を保持させない |
-| `YASUMARO_CONFIG` | 設定ファイルの場所 |
-| `YASUMARO_CACHE_DIR` | キャッシュの場所 |
+| `HIEDA_API_KEY` | API キー(設定ファイルより優先) |
+| `HIEDA_BASE_URL` | 接続先 |
+| `HIEDA_RETAIN` | `false` でサーバーに画像を保持させない |
+| `HIEDA_CONFIG` | 設定ファイルの場所 |
+| `HIEDA_CACHE_DIR` | キャッシュの場所 |
 
 ### 画像の保持
 
@@ -102,23 +102,23 @@ retain = false     # 毎回 --no-retain を付けたのと同じ
 
 ## MCP サーバー
 
-`yasumaro mcp` は stdio で動く MCP サーバーで、ツール `ocr_image`・`ocr_files`・`usage` を持ちます。キー、キャッシュ、保持の設定は CLI と共通です。
+`hieda mcp` は stdio で動く MCP サーバーで、ツール `ocr_image`・`ocr_files`・`usage` を持ちます。キー、キャッシュ、保持の設定は CLI と共通です。
 
 ```sh
-claude mcp add --scope project yasumaro -- yasumaro mcp
+claude mcp add --scope project hieda -- hieda mcp
 ```
 
-CLI を使う [Agent Skill](skills/yasumaro/SKILL.md) も同梱しています。
+CLI を使う [Agent Skill](skills/hieda/SKILL.md) も同梱しています。
 
 ## ライブラリと SDK
 
 | パッケージ | 場所 | 内容 |
 |---|---|---|
-| Rust | [`crates/yasumaro`](crates/yasumaro) | CLI の機能一式(クライアント、送る前の処理、キャッシュ、まとめ読み、出力の形式)。例: [`examples/read.rs`](crates/yasumaro/examples/read.rs) |
+| Rust | [`crates/hieda`](crates/hieda) | CLI の機能一式(クライアント、送る前の処理、キャッシュ、まとめ読み、出力の形式)。例: [`examples/read.rs`](crates/hieda/examples/read.rs) |
 | Python | [`packages/python`](packages/python) | `/v1/ocr` と `/v1/usage` の薄いクライアント。標準ライブラリだけで動く |
 | TypeScript | [`packages/typescript`](packages/typescript) | `fetch` だけを使う薄いクライアント。Node 18 以上とブラウザ |
 
-API の仕様は [OpenAPI](https://yasumaro.belayworks.dev/openapi.yaml) にあります。
+API の仕様は [OpenAPI](https://hieda.belayworks.dev/openapi.yaml) にあります。
 
 ## コントリビュート
 

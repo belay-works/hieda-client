@@ -2,13 +2,13 @@
 //!
 //! | 環境変数 | 設定ファイルの欄 | 意味 |
 //! |---|---|---|
-//! | `YASUMARO_API_KEY` | `api_key` | API キー(`jpo_live_...`) |
-//! | `YASUMARO_BASE_URL` | `base_url` | 接続先(既定 `https://yasumaro.belayworks.dev`) |
-//! | `YASUMARO_RETAIN` | `retain` | `false` で既定を「保持しない」に(`X-Jpo-Retain: false`) |
-//! | `YASUMARO_CONFIG` | — | 設定ファイルの場所 |
+//! | `HIEDA_API_KEY` | `api_key` | API キー(`hieda_live_...`) |
+//! | `HIEDA_BASE_URL` | `base_url` | 接続先(既定 `https://hieda.belayworks.dev`) |
+//! | `HIEDA_RETAIN` | `retain` | `false` で既定を「保持しない」に(`X-Hieda-Retain: false`) |
+//! | `HIEDA_CONFIG` | — | 設定ファイルの場所 |
 //!
-//! 設定ファイルは TOML。既定の場所は OS の設定の場所の `yasumaro/config.toml`
-//! (Linux は `$XDG_CONFIG_HOME/yasumaro/config.toml`、無ければ `~/.config/yasumaro/config.toml`)。
+//! 設定ファイルは TOML。既定の場所は OS の設定の場所の `hieda/config.toml`
+//! (Linux は `$XDG_CONFIG_HOME/hieda/config.toml`、無ければ `~/.config/hieda/config.toml`)。
 //! キーを置くなら、ファイルは持ち主だけが読める権限(600)にする。ほかの人が読める権限なら、キーを使わずに誤りにする。
 
 use std::path::{Path, PathBuf};
@@ -44,10 +44,10 @@ pub struct Config {
 
 impl Config {
     pub fn default_path() -> Option<PathBuf> {
-        if let Some(p) = std::env::var_os("YASUMARO_CONFIG").filter(|p| !p.is_empty()) {
+        if let Some(p) = std::env::var_os("HIEDA_CONFIG").filter(|p| !p.is_empty()) {
             return Some(PathBuf::from(p));
         }
-        dirs::config_dir().map(|d| d.join("yasumaro").join("config.toml"))
+        dirs::config_dir().map(|d| d.join("hieda").join("config.toml"))
     }
 
     /// 環境変数と既定の設定ファイルから読む
@@ -79,16 +79,16 @@ impl Config {
             }
             _ => (FileConfig::default(), None),
         };
-        let retain =
-            match env("YASUMARO_RETAIN") {
-                Some(v) => Some(parse_bool(&v).ok_or_else(|| {
-                    Error::Config(format!("YASUMARO_RETAIN は true か false: {v}"))
-                })?),
-                None => file.retain,
-            };
+        let retain = match env("HIEDA_RETAIN") {
+            Some(v) => Some(
+                parse_bool(&v)
+                    .ok_or_else(|| Error::Config(format!("HIEDA_RETAIN は true か false: {v}")))?,
+            ),
+            None => file.retain,
+        };
         Ok(Config {
-            api_key: env("YASUMARO_API_KEY").or(file.api_key),
-            base_url: env("YASUMARO_BASE_URL")
+            api_key: env("HIEDA_API_KEY").or(file.api_key),
+            base_url: env("HIEDA_BASE_URL")
                 .or(file.base_url)
                 .unwrap_or_else(|| DEFAULT_BASE_URL.to_string()),
             retain,
@@ -101,7 +101,7 @@ impl Config {
     /// キー。無ければ誤り(終わりの番号 3)
     pub fn api_key(&self) -> Result<&str, Error> {
         self.api_key.as_deref().ok_or_else(|| {
-            Error::Config("API キーが無い。管理画面の「API キー」で発行して、環境変数 YASUMARO_API_KEY か設定ファイルの api_key に置く".into())
+            Error::Config("API キーが無い。管理画面の「API キー」で発行して、環境変数 HIEDA_API_KEY か設定ファイルの api_key に置く".into())
         })
     }
 
@@ -161,8 +161,8 @@ mod tests {
         let p = d.path().join("config.toml");
         std::fs::write(&p, "base_url = \"http://file\"\nretain = true\n").unwrap();
         let env = |k: &str| match k {
-            "YASUMARO_BASE_URL" => Some("http://env".to_string()),
-            "YASUMARO_RETAIN" => Some("false".to_string()),
+            "HIEDA_BASE_URL" => Some("http://env".to_string()),
+            "HIEDA_RETAIN" => Some("false".to_string()),
             _ => None,
         };
         let c = Config::load_from(Some(&p), env).unwrap();
@@ -176,13 +176,13 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         let d = tempfile::tempdir().unwrap();
         let p = d.path().join("config.toml");
-        std::fs::write(&p, "api_key = \"jpo_live_x\"\n").unwrap();
+        std::fs::write(&p, "api_key = \"hieda_live_x\"\n").unwrap();
         std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o644)).unwrap();
         let e = Config::load_from(Some(&p), none).unwrap_err();
         assert_eq!(e.exit_code(), 3);
         std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o600)).unwrap();
         let c = Config::load_from(Some(&p), none).unwrap();
-        assert_eq!(c.api_key().unwrap(), "jpo_live_x");
+        assert_eq!(c.api_key().unwrap(), "hieda_live_x");
     }
 
     #[test]

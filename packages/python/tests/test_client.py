@@ -4,7 +4,7 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-from yasumaro import Client, YasumaroError
+from hieda import Client, HiedaError
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\0" * 32
 LINES = {"lines": [{"text": "買い物メモ", "bbox": [1, 2, 3, 4], "confidence": 0.9, "vertical": False}], "width": 10, "height": 10,
@@ -47,16 +47,16 @@ class Mock:
 class ClientTest(unittest.TestCase):
     def client(self, m, **kw):
         self.slept = []
-        return Client("jpo_live_test", m.url, sleep=self.slept.append, **kw)
+        return Client("hieda_live_test", m.url, sleep=self.slept.append, **kw)
 
     def test_ocr_sends_headers_and_query(self):
         m = Mock([(200, LINES, {})])
         r = self.client(m).ocr(PNG, format="lines", layout=True, retain=False)
         s = m.seen[0]
         self.assertEqual(s["path"], "/v1/ocr?format=lines&layout=true")
-        self.assertEqual(s["headers"]["Authorization"], "Bearer jpo_live_test")
+        self.assertEqual(s["headers"]["Authorization"], "Bearer hieda_live_test")
         self.assertEqual(s["headers"]["Content-Type"], "image/png")
-        self.assertEqual(s["headers"]["X-Jpo-Retain"], "false")
+        self.assertEqual(s["headers"]["X-Hieda-Retain"], "false")
         self.assertEqual(s["body"], PNG)
         self.assertEqual(r["lines"][0]["text"], "買い物メモ")
         m.close()
@@ -70,7 +70,7 @@ class ClientTest(unittest.TestCase):
 
     def test_quota_is_not_retried(self):
         m = Mock([(429, {"error": {"code": "quota_exceeded", "message": "上限"}}, {})])
-        with self.assertRaises(YasumaroError) as c:
+        with self.assertRaises(HiedaError) as c:
             self.client(m).ocr(PNG)
         self.assertEqual((c.exception.code, c.exception.exit_code, c.exception.request_id), ("quota_exceeded", 4, "req-py"))
         self.assertEqual(len(m.seen), 1)
@@ -78,7 +78,7 @@ class ClientTest(unittest.TestCase):
 
     def test_server_errors_retry_twice(self):
         m = Mock([(504, {"error": {"code": "inference_timeout", "message": "x"}}, {})])
-        with self.assertRaises(YasumaroError) as c:
+        with self.assertRaises(HiedaError) as c:
             self.client(m).ocr(PNG)
         self.assertEqual(c.exception.exit_code, 5)
         self.assertEqual(len(m.seen), 3)
@@ -87,7 +87,7 @@ class ClientTest(unittest.TestCase):
 
     def test_gateway_error(self):
         m = Mock([(403, {"message": "Forbidden", "error": {"code": "invalid_key", "message": "違う"}}, {})])
-        with self.assertRaises(YasumaroError) as c:
+        with self.assertRaises(HiedaError) as c:
             self.client(m).usage()
         self.assertEqual((c.exception.status, c.exception.code, c.exception.exit_code), (403, "invalid_key", 3))
         m.close()
@@ -101,13 +101,13 @@ class ClientTest(unittest.TestCase):
     def test_local_checks(self):
         m = Mock([(200, LINES, {})])
         c = self.client(m)
-        with self.assertRaises(YasumaroError) as e:
+        with self.assertRaises(HiedaError) as e:
             c.ocr(b"GIF89a....")
         self.assertEqual(e.exception.exit_code, 2)
-        with self.assertRaises(YasumaroError):
+        with self.assertRaises(HiedaError):
             c.ocr(PNG + b"\0" * (4 * 1024 * 1024))
         self.assertEqual(m.seen, [])
-        self.assertNotIn("jpo_live", repr(c))
+        self.assertNotIn("hieda_live", repr(c))
         m.close()
 
 

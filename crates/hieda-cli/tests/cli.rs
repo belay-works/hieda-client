@@ -1,6 +1,6 @@
 //! CLI をモックのサーバーに当てる結合試験(まとめて読む・続きから・出力・終わりの番号・MCP)。
 
-#[path = "../../yasumaro/tests/common/mod.rs"]
+#[path = "../../hieda/tests/common/mod.rs"]
 mod common;
 
 use std::io::Write;
@@ -27,16 +27,16 @@ impl Env {
     }
 
     fn cmd(&self, m: &Mock, key: Option<&str>) -> Command {
-        let mut c = Command::new(env!("CARGO_BIN_EXE_yasumaro"));
+        let mut c = Command::new(env!("CARGO_BIN_EXE_hieda"));
         // env_clear はしない(Windows は SYSTEMROOT などが無いと通信できない)。このツールの変数だけを外す
         c.current_dir(&self.root)
-            .env_remove("YASUMARO_API_KEY")
-            .env_remove("YASUMARO_RETAIN")
-            .env("YASUMARO_BASE_URL", &m.url)
-            .env("YASUMARO_CACHE_DIR", self.root.join("cache"))
-            .env("YASUMARO_CONFIG", self.root.join("no-config.toml"));
+            .env_remove("HIEDA_API_KEY")
+            .env_remove("HIEDA_RETAIN")
+            .env("HIEDA_BASE_URL", &m.url)
+            .env("HIEDA_CACHE_DIR", self.root.join("cache"))
+            .env("HIEDA_CONFIG", self.root.join("no-config.toml"));
         if let Some(k) = key {
-            c.env("YASUMARO_API_KEY", k);
+            c.env("HIEDA_API_KEY", k);
         }
         c
     }
@@ -54,7 +54,7 @@ fn stdout(o: &Output) -> String {
 fn reads_a_folder_to_stdout_in_order() {
     let e = Env::new();
     let m = Mock::start(|_, _| Reply::json(200, ok_lines()));
-    let o = run(e.cmd(&m, Some("jpo_live_t")), &["ocr", "imgs", "-j", "3"]);
+    let o = run(e.cmd(&m, Some("hieda_live_t")), &["ocr", "imgs", "-j", "3"]);
     assert_eq!(
         o.status.code(),
         Some(0),
@@ -82,7 +82,7 @@ fn cache_and_resume_do_not_pay_twice() {
     let e = Env::new();
     let m = Mock::start(|_, _| Reply::json(200, ok_lines()));
     let o = run(
-        e.cmd(&m, Some("jpo_live_t")),
+        e.cmd(&m, Some("hieda_live_t")),
         &["ocr", "imgs", "--out", "out", "--format", "json"],
     );
     assert_eq!(o.status.code(), Some(0));
@@ -92,14 +92,14 @@ fn cache_and_resume_do_not_pay_twice() {
     assert_eq!(j["lines"][0]["text"], "買い物メモ");
     // 2 回目: 続きからの記録で飛ばす(要求なし)
     let o = run(
-        e.cmd(&m, Some("jpo_live_t")),
+        e.cmd(&m, Some("hieda_live_t")),
         &["ocr", "imgs", "--out", "out", "--format", "json"],
     );
     assert!(String::from_utf8_lossy(&o.stderr).contains("飛ばした 3"));
     assert_eq!(m.count(), 3);
     // 記録を使わなくても、キャッシュから出す(要求なし)
     let o = run(
-        e.cmd(&m, Some("jpo_live_t")),
+        e.cmd(&m, Some("hieda_live_t")),
         &[
             "ocr",
             "imgs",
@@ -114,7 +114,7 @@ fn cache_and_resume_do_not_pay_twice() {
     assert_eq!(m.count(), 3);
     // どちらも切れば送る
     let o = run(
-        e.cmd(&m, Some("jpo_live_t")),
+        e.cmd(&m, Some("hieda_live_t")),
         &["ocr", "imgs/a.png", "--no-resume", "--no-cache"],
     );
     assert_eq!(o.status.code(), Some(0));
@@ -136,7 +136,7 @@ fn resume_after_a_stop() {
         }
     });
     let o = run(
-        e.cmd(&m, Some("jpo_live_t")),
+        e.cmd(&m, Some("hieda_live_t")),
         &["ocr", "imgs", "--out", "out", "-j", "1", "--no-cache"],
     );
     assert_eq!(o.status.code(), Some(3));
@@ -148,7 +148,7 @@ fn resume_after_a_stop() {
     );
     // 直ったあと: 1 枚目は飛ばし、残りの 2 枚だけ送る
     let o = run(
-        e.cmd(&m, Some("jpo_live_t")),
+        e.cmd(&m, Some("hieda_live_t")),
         &["ocr", "imgs", "--out", "out", "-j", "1", "--no-cache"],
     );
     assert_eq!(
@@ -166,7 +166,7 @@ fn no_retain_sends_header_and_csv_has_one_header() {
     let e = Env::new();
     let m = Mock::start(|_, _| Reply::json(200, ok_lines()));
     let o = run(
-        e.cmd(&m, Some("jpo_live_t")),
+        e.cmd(&m, Some("hieda_live_t")),
         &[
             "ocr",
             "imgs/a.png",
@@ -178,7 +178,7 @@ fn no_retain_sends_header_and_csv_has_one_header() {
         ],
     );
     assert_eq!(o.status.code(), Some(0));
-    assert_eq!(m.last().header("x-jpo-retain"), Some("false"));
+    assert_eq!(m.last().header("x-hieda-retain"), Some("false"));
     let s = stdout(&o);
     assert_eq!(s.matches("file,index,text").count(), 1);
     assert_eq!(s.lines().count(), 5);
@@ -189,14 +189,14 @@ fn no_retain_sends_header_and_csv_has_one_header() {
 fn retain_false_from_environment() {
     let e = Env::new();
     let m = Mock::start(|_, _| Reply::json(200, ok_lines()));
-    let mut c = e.cmd(&m, Some("jpo_live_t"));
-    c.env("YASUMARO_RETAIN", "false");
+    let mut c = e.cmd(&m, Some("hieda_live_t"));
+    c.env("HIEDA_RETAIN", "false");
     run(c, &["ocr", "imgs/a.png", "--no-cache"]);
-    assert_eq!(m.last().header("x-jpo-retain"), Some("false"));
-    let mut c = e.cmd(&m, Some("jpo_live_t"));
-    c.env("YASUMARO_RETAIN", "false");
+    assert_eq!(m.last().header("x-hieda-retain"), Some("false"));
+    let mut c = e.cmd(&m, Some("hieda_live_t"));
+    c.env("HIEDA_RETAIN", "false");
     run(c, &["ocr", "imgs/a.png", "--no-cache", "--retain"]);
-    assert_eq!(m.last().header("x-jpo-retain"), Some("true"));
+    assert_eq!(m.last().header("x-hieda-retain"), Some("true"));
 }
 
 #[test]
@@ -208,7 +208,7 @@ fn md_asks_for_layout() {
         Reply::json(200, b)
     });
     let o = run(
-        e.cmd(&m, Some("jpo_live_t")),
+        e.cmd(&m, Some("hieda_live_t")),
         &["ocr", "imgs/a.png", "--format", "md"],
     );
     assert_eq!(m.last().url, "/v1/ocr?format=lines&layout=true");
@@ -290,7 +290,7 @@ fn mcp_over_stdio() {
         }
     });
     let mut child = e
-        .cmd(&m, Some("jpo_live_t"))
+        .cmd(&m, Some("hieda_live_t"))
         .arg("mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -323,7 +323,7 @@ fn mcp_over_stdio() {
         "0.980\th\t買い物メモ\n0.750\th\t牛乳 2本\n"
     );
     assert_eq!(
-        m.seen.lock().unwrap()[0].header("x-jpo-retain"),
+        m.seen.lock().unwrap()[0].header("x-hieda-retain"),
         Some("false")
     );
     // 3 枚あるのに max_files = 2 → 誤り(送らない)

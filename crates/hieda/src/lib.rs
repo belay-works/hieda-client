@@ -1,4 +1,4 @@
-//! Yasumaro(日本語 OCR の API)のクライアント。
+//! Hieda(日本語 OCR の API)のクライアント。
 //!
 //! - [`client`] — API を呼ぶ(`/v1/ocr`・`/v1/usage`)。429 の Retry-After と 5xx の送り直しもここ
 //! - [`prepare`] — 送る前の下ごしらえ(4 MB に収める・メタデータを消す・矩形を塗る)
@@ -7,7 +7,7 @@
 //! - [`output`] — text / lines / json / md / hOCR / ALTO / CSV
 //! - [`config`] — 環境変数と設定ファイル
 //!
-//! API の仕様: <https://yasumaro.belayworks.dev/openapi.yaml>。
+//! API の仕様: <https://hieda.belayworks.dev/openapi.yaml>。
 //! 非同期(`/v1/jobs`)やバッチ(`/v1/batches`)が増えたら、[`client::Client`] にメソッドを足す
 //! (要求と送り直しは [`client::Client::send`] にまとめてある)。
 
@@ -23,6 +23,6 @@ pub use client::{Client, OcrOptions, OcrOutcome};
 pub use error::{ApiError, Error};
 
 /// 既定の接続先
-pub const DEFAULT_BASE_URL: &str = "https://yasumaro.belayworks.dev";
+pub const DEFAULT_BASE_URL: &str = "https://hieda.belayworks.dev";
 /// API が受け付ける画像の上限(4 MB)
 pub const MAX_IMAGE_BYTES: usize = 4 * 1024 * 1024;

@@ -11,13 +11,13 @@
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 
+use hieda::batch::{self, Outcome, ReadOptions};
+use hieda::cache::Cache;
+use hieda::config::Config;
+use hieda::output::{self, Format};
+use hieda::prepare::{PrepareOptions, Rect};
+use hieda::{Client, Error, OcrOptions};
 use serde_json::{Value, json};
-use yasumaro::batch::{self, Outcome, ReadOptions};
-use yasumaro::cache::Cache;
-use yasumaro::config::Config;
-use yasumaro::output::{self, Format};
-use yasumaro::prepare::{PrepareOptions, Rect};
-use yasumaro::{Client, Error, OcrOptions};
 
 const PROTOCOL_VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
@@ -62,8 +62,8 @@ pub fn handle(msg: &Value) -> Option<Value> {
             Ok(json!({
                 "protocolVersion": v,
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "yasumaro", "version": env!("CARGO_PKG_VERSION")},
-                "instructions": "Yasumaro reads Japanese handwriting, receipts and printed documents line by line. Images are sent to the Yasumaro API and use the user's credits (1 page = 1 credit per 40 lines). Ask before sending personal or confidential images. Lines with confidence below 0.8 may be misread."
+                "serverInfo": {"name": "hieda", "version": env!("CARGO_PKG_VERSION")},
+                "instructions": "Hieda reads Japanese handwriting, receipts and printed documents line by line. Images are sent to the Hieda API and use the user's credits (1 page = 1 credit per 40 lines). Ask before sending personal or confidential images. Lines with confidence below 0.8 may be misread."
             }))
         }
         "ping" => Ok(json!({})),
@@ -91,7 +91,7 @@ pub fn handle(msg: &Value) -> Option<Value> {
 fn meaning(code: i32) -> &'static str {
     match code {
         2 => "bad image or arguments; shrink images over 4 MB or change the format",
-        3 => "API key problem; ask the user to check YASUMARO_API_KEY",
+        3 => "API key problem; ask the user to check HIEDA_API_KEY",
         4 => "out of credits or over a limit; tell the user and do not retry",
         _ => "inference failed, timed out or network error; retry once after a short wait",
     }
@@ -104,7 +104,7 @@ fn tools() -> Value {
         let mut p = json!({
             "format": format,
             "layout": {"type": "boolean", "default": false, "description": "Also return figure / table / text blocks (about 4 s slower per page)"},
-            "retain": {"type": "boolean", "description": "false = ask the server not to keep the image and result (X-Jpo-Retain: false). Omit to follow the key / account setting"}
+            "retain": {"type": "boolean", "description": "false = ask the server not to keep the image and result (X-Hieda-Retain: false). Omit to follow the key / account setting"}
         });
         p.as_object_mut()
             .unwrap()
@@ -301,7 +301,7 @@ mod tests {
     fn initialize_and_list_tools() {
         let r = handle(&json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-03-26"}})).unwrap();
         assert_eq!(r["result"]["protocolVersion"], "2025-03-26");
-        assert_eq!(r["result"]["serverInfo"]["name"], "yasumaro");
+        assert_eq!(r["result"]["serverInfo"]["name"], "hieda");
         let r = handle(&json!({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})).unwrap();
         let names: Vec<&str> = r["result"]["tools"]
             .as_array()

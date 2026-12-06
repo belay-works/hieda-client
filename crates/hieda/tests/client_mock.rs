@@ -6,10 +6,10 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use common::{Mock, Reply, ok_lines, png};
+use hieda::batch::{ReadOptions, read_bytes};
+use hieda::cache::Cache;
+use hieda::{Client, Error, OcrOptions};
 use serde_json::json;
-use yasumaro::batch::{ReadOptions, read_bytes};
-use yasumaro::cache::Cache;
-use yasumaro::{Client, Error, OcrOptions};
 
 // 待った時間を記録する(試験では本当には待たない)。試験ごとに別の記録を使うため、試験の名前で分ける
 static SLEPT: Mutex<Vec<(String, Duration)>> = Mutex::new(Vec::new());
@@ -31,12 +31,12 @@ fn slept() -> Vec<Duration> {
 }
 
 fn client(m: &Mock) -> Client {
-    Client::new(&m.url, "jpo_live_test").with_sleeper(record)
+    Client::new(&m.url, "hieda_live_test").with_sleeper(record)
 }
 
 #[test]
 fn ocr_sends_key_type_retain_and_layout() {
-    let m = Mock::start(|_, _| Reply::json(200, ok_lines()).with("x-jpo-retained", "false"));
+    let m = Mock::start(|_, _| Reply::json(200, ok_lines()).with("x-hieda-retained", "false"));
     let img = png(32, 16, 200);
     let o = client(&m)
         .ocr(
@@ -51,10 +51,10 @@ fn ocr_sends_key_type_retain_and_layout() {
     let s = m.last();
     assert_eq!(s.method, "POST");
     assert_eq!(s.url, "/v1/ocr?format=lines&layout=true");
-    assert_eq!(s.header("authorization"), Some("Bearer jpo_live_test"));
+    assert_eq!(s.header("authorization"), Some("Bearer hieda_live_test"));
     assert_eq!(s.header("content-type"), Some("image/png"));
-    assert_eq!(s.header("x-jpo-retain"), Some("false"));
-    assert!(s.header("user-agent").unwrap().starts_with("yasumaro-rs/"));
+    assert_eq!(s.header("x-hieda-retain"), Some("false"));
+    assert!(s.header("user-agent").unwrap().starts_with("hieda-rs/"));
     assert_eq!(s.body, img);
     assert_eq!(o.request_id.as_deref(), Some("req-test"));
     assert_eq!(o.retained, Some(false));
@@ -67,8 +67,18 @@ fn retain_header_is_omitted_by_default() {
     client(&m)
         .ocr(&png(8, 8, 0), "image/png", &OcrOptions::default())
         .unwrap();
-    assert_eq!(m.last().header("x-jpo-retain"), None);
+    assert_eq!(m.last().header("x-hieda-retain"), None);
     assert_eq!(m.last().url, "/v1/ocr?format=lines");
+}
+
+#[test]
+fn retained_falls_back_to_the_old_response_header() {
+    // 改名前のサーバーは x-jpo-retained しか返さない
+    let m = Mock::start(|_, _| Reply::json(200, ok_lines()).with("x-jpo-retained", "true"));
+    let o = client(&m)
+        .ocr(&png(8, 8, 0), "image/png", &OcrOptions::default())
+        .unwrap();
+    assert_eq!(o.retained, Some(true));
 }
 
 #[test]
@@ -169,7 +179,7 @@ fn unreachable_server_is_a_connect_error() {
         .local_addr()
         .unwrap()
         .port();
-    let c = Client::new(&format!("http://127.0.0.1:{port}"), "jpo_live_x").with_sleeper(record);
+    let c = Client::new(&format!("http://127.0.0.1:{port}"), "hieda_live_x").with_sleeper(record);
     let e = c.usage().unwrap_err();
     assert_eq!(e.code, "connect");
     assert_eq!(e.exit_code(), 5);

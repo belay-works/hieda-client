@@ -1,5 +1,5 @@
 [package]
-name = "yasumaro-cli"
+name = "hieda-cli"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -7,18 +7,18 @@ repository.workspace = true
 homepage.workspace = true
 authors.workspace = true
 rust-version.workspace = true
-description = "Command-line tool and MCP server for the Yasumaro Japanese OCR API"
+description = "Command-line tool and MCP server for the Hieda Japanese OCR API"
 readme = "../../README.md"
-keywords = ["ocr", "japanese", "yasumaro"]
+keywords = ["ocr", "japanese", "hieda"]
 
 [[bin]]
-name = "yasumaro"
+name = "hieda"
 path = "src/main.rs"
 
 [dependencies]
 clap = { version = "4.6.8", features = ["derive"] }
 serde_json = "1.0.154"
-yasumaro = { version = "0.1.0", path = "../yasumaro" }
+hieda = { version = "0.1.0", path = "../hieda" }
 
 [dev-dependencies]
 image = { version = "0.25.9", default-features = false, features = ["png"] }

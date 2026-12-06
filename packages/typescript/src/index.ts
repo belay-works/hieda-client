@@ -1,12 +1,12 @@
 /**
- * Yasumaro(日本語 OCR の API)の薄いクライアント。fetch だけを使う(Node 18 以上・ブラウザ)。
+ * Hieda(日本語 OCR の API)の薄いクライアント。fetch だけを使う(Node 18 以上・ブラウザ)。
  *
  * 送り直し: 429 rate_limited は Retry-After の秒数(+1)だけ待って maxRetries 回まで。502・504 などの 5xx は 2・4 秒待って 2 回まで
  * (推論の失敗・時間切れは課金されない)。通信の誤りは送り直さない(サーバーが読み終えて課金していることがあるため)。
  * ブラウザから直接呼ぶときは、管理画面でキーに「許可する Origin」を設定する。キーは利用者の手元に置かれる前提で扱う。
  */
 
-export const DEFAULT_BASE_URL = "https://yasumaro.belayworks.dev";
+export const DEFAULT_BASE_URL = "https://hieda.belayworks.dev";
 export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
 export type Line = { text: string; bbox: [number, number, number, number]; confidence: number; vertical: boolean };
@@ -22,7 +22,7 @@ export type Usage = { free_remaining: number; prepaid_remaining: number; metered
 export type OcrOptions = {
   /** 図・表・本文のブロックも求める(1 ページ 4 秒ほど遅くなる) */
   layout?: boolean;
-  /** false で X-Jpo-Retain: false(この画像と結果を保持させない)。省略するとキー・管理画面の設定 */
+  /** false で X-Hieda-Retain: false(この画像と結果を保持させない)。省略するとキー・管理画面の設定 */
   retain?: boolean;
   /** 省略すると中身から見分ける(PNG・JPEG・WebP) */
   contentType?: string;
@@ -41,7 +41,7 @@ export type ClientOptions = {
   sleep?: (ms: number) => Promise<void>;
 };
 
-export class YasumaroError extends Error {
+export class HiedaError extends Error {
   readonly status: number;
   readonly code: string;
   readonly requestId?: string;
@@ -49,7 +49,7 @@ export class YasumaroError extends Error {
 
   constructor(status: number, code: string, message: string, requestId?: string, retryAfter?: number) {
     super(`${status} ${code}: ${message}${requestId ? ` (x-request-id: ${requestId})` : ""}`);
-    this.name = "YasumaroError";
+    this.name = "HiedaError";
     this.status = status;
     this.code = code;
     this.requestId = requestId;
@@ -85,7 +85,7 @@ export class Client {
   #sleep: (ms: number) => Promise<void>;
 
   constructor(o: ClientOptions) {
-    if (!o.apiKey) throw new YasumaroError(401, "missing_key", "apiKey が要る");
+    if (!o.apiKey) throw new HiedaError(401, "missing_key", "apiKey が要る");
     this.#apiKey = o.apiKey;
     this.baseUrl = (o.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
     this.#timeoutMs = o.timeoutMs ?? 100_000;
@@ -101,10 +101,10 @@ export class Client {
   async ocr(image: ImageInput, format: "text" | "lines" = "text", options: OcrOptions = {}): Promise<TextResult | LinesResult> {
     const bytes = image instanceof Blob ? new Uint8Array(await image.arrayBuffer()) : image instanceof Uint8Array ? image : new Uint8Array(image);
     const type = options.contentType ?? (image instanceof Blob && image.type ? image.type : sniff(bytes));
-    if (!type) throw new YasumaroError(415, "unsupported_image", "PNG・JPEG・WebP だけを読める");
-    if (bytes.byteLength > MAX_IMAGE_BYTES) throw new YasumaroError(413, "too_large", "API は 4 MB まで(先に縮める)");
+    if (!type) throw new HiedaError(415, "unsupported_image", "PNG・JPEG・WebP だけを読める");
+    if (bytes.byteLength > MAX_IMAGE_BYTES) throw new HiedaError(413, "too_large", "API は 4 MB まで(先に縮める)");
     const headers: Record<string, string> = { "Content-Type": type };
-    if (options.retain !== undefined) headers["X-Jpo-Retain"] = options.retain ? "true" : "false";
+    if (options.retain !== undefined) headers["X-Hieda-Retain"] = options.retain ? "true" : "false";
     const q = `?format=${format}${options.layout ? "&layout=true" : ""}`;
     return this.#send("POST", `/v1/ocr${q}`, headers, bytes, options.signal);
   }
@@ -127,20 +127,20 @@ export class Client {
           signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
         });
       } catch (e) {
-        throw new YasumaroError(0, "network", e instanceof Error ? e.message : String(e));
+        throw new HiedaError(0, "network", e instanceof Error ? e.message : String(e));
       }
       const requestId = res.headers.get("x-request-id") ?? undefined;
       const text = await res.text();
       let json: any = null;
       try { json = text ? JSON.parse(text) : null; } catch { /* 本文が JSON でない */ }
       if (res.ok) {
-        if (json === null) throw new YasumaroError(res.status, "network", "応答が JSON でない", requestId);
+        if (json === null) throw new HiedaError(res.status, "network", "応答が JSON でない", requestId);
         return json as T;
       }
       const ra = res.headers.get("retry-after");
       const retryAfter = ra && /^\d+$/.test(ra.trim()) ? Number(ra) : undefined;
       const code = json?.error?.code ?? json?.message ?? "error";
-      const err = new YasumaroError(res.status, code, json?.error?.message ?? json?.message ?? "", requestId, retryAfter);
+      const err = new HiedaError(res.status, code, json?.error?.message ?? json?.message ?? "", requestId, retryAfter);
       if (res.status === 429 && code === "rate_limited" && rateTries < this.#maxRetries) {
         const wait = (retryAfter ?? 4) + 1;
         if (wait <= 120) { rateTries++; await this.#sleep(wait * 1000); continue; }

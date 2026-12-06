@@ -351,6 +351,35 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
+name = "hieda"
+version = "0.1.0"
+dependencies = [
+ "dirs",
+ "glob",
+ "hex",
+ "image",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "tiny_http",
+ "toml",
+ "ureq",
+]
+
+[[package]]
+name = "hieda-cli"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "hieda",
+ "image",
+ "serde_json",
+ "tempfile",
+ "tiny_http",
+]
+
+[[package]]
 name = "httpdate"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1152,35 +1181,6 @@ name = "writeable"
 version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
-
-[[package]]
-name = "yasumaro"
-version = "0.1.0"
-dependencies = [
- "dirs",
- "glob",
- "hex",
- "image",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "tiny_http",
- "toml",
- "ureq",
-]
-
-[[package]]
-name = "yasumaro-cli"
-version = "0.1.0"
-dependencies = [
- "clap",
- "image",
- "serde_json",
- "tempfile",
- "tiny_http",
- "yasumaro",
-]
 
 [[package]]
 name = "yoke"

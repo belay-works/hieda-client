@@ -28,19 +28,19 @@ jobs:
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable (branch)
         with:
           targets: ${{ matrix.target }}
-      - run: cargo build --release --locked --target ${{ matrix.target }} -p yasumaro-cli
+      - run: cargo build --release --locked --target ${{ matrix.target }} -p hieda-cli
       - name: package
         shell: bash
         run: |
-          name="yasumaro-${GITHUB_REF_NAME}-${{ matrix.target }}"
+          name="hieda-${GITHUB_REF_NAME}-${{ matrix.target }}"
           mkdir "$name"
           cp README.md README.en.md LICENSE THIRD_PARTY_LICENSES "$name/"
           if [ "${{ runner.os }}" = "Windows" ]; then
-            cp "target/${{ matrix.target }}/release/yasumaro.exe" "$name/"
+            cp "target/${{ matrix.target }}/release/hieda.exe" "$name/"
             7z a "$name.zip" "$name" > /dev/null
             echo "ASSET=$name.zip" >> "$GITHUB_ENV"
           else
-            cp "target/${{ matrix.target }}/release/yasumaro" "$name/"
+            cp "target/${{ matrix.target }}/release/hieda" "$name/"
             tar czf "$name.tar.gz" "$name"
             echo "ASSET=$name.tar.gz" >> "$GITHUB_ENV"
           fi

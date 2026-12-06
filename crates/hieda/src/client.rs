@@ -69,7 +69,7 @@ pub fn retry_delay(err: &ApiError, attempt: u32, policy: &RetryPolicy) -> Option
 pub struct OcrOptions {
     /// 図・表・本文のブロックも求める(1 ページ 4 秒ほど遅くなる)
     pub layout: bool,
-    /// `X-Jpo-Retain`。`None` ならキーか管理画面の設定に従う
+    /// `X-Hieda-Retain`。`None` ならキーか管理画面の設定に従う
     pub retain: Option<bool>,
 }
 
@@ -87,7 +87,7 @@ pub struct OcrOutcome {
     /// 応答の JSON そのもの(知らない欄も落とさない)
     pub body: Value,
     pub request_id: Option<String>,
-    /// `x-jpo-retained`
+    /// `x-hieda-retained`(サーバーが古い `x-jpo-retained` しか返さないときはそちら)
     pub retained: Option<bool>,
 }
 
@@ -140,7 +140,7 @@ impl Client {
         let agent = ureq::AgentBuilder::new()
             // 推論は 80 秒で打ち切られる(504)。API は呼ぶ側の timeout を 90 秒以上にと言っている
             .timeout(Duration::from_secs(100))
-            .user_agent(concat!("yasumaro-rs/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("hieda-rs/", env!("CARGO_PKG_VERSION")))
             .build();
         Client {
             base_url: base_url.trim_end_matches('/').to_string(),
@@ -175,10 +175,16 @@ impl Client {
         };
         let mut headers = vec![("Content-Type", content_type.to_string())];
         if let Some(r) = opts.retain {
-            headers.push(("X-Jpo-Retain", if r { "true" } else { "false" }.to_string()));
+            headers.push((
+                "X-Hieda-Retain",
+                if r { "true" } else { "false" }.to_string(),
+            ));
         }
         let r = self.send("POST", path, &headers, Some(image))?;
-        let retained = r.header("x-jpo-retained").map(|v| v == "true");
+        let retained = r
+            .header("x-hieda-retained")
+            .or_else(|| r.header("x-jpo-retained"))
+            .map(|v| v == "true");
         Ok(OcrOutcome {
             body: r.body,
             request_id: r.request_id,

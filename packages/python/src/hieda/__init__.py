@@ -1,14 +1,14 @@
-"""Yasumaro(日本語 OCR の API)の薄いクライアント。標準のライブラリだけで動く。
+"""Hieda(日本語 OCR の API)の薄いクライアント。標準のライブラリだけで動く。
 
-    from yasumaro import Client
-    c = Client()                       # キーは YASUMARO_API_KEY、接続先は YASUMARO_BASE_URL(既定 https://yasumaro.belayworks.dev)
+    from hieda import Client
+    c = Client()                       # キーは HIEDA_API_KEY、接続先は HIEDA_BASE_URL(既定 https://hieda.belayworks.dev)
     r = c.ocr("page.jpg")              # format="text" → r["text"]
     r = c.ocr(b"...", format="lines", layout=True, retain=False)
     c.usage()                          # {"free_remaining": ..., "prepaid_remaining": ..., "metered_this_month": ...}
 
 送り直し: 429 rate_limited は Retry-After の秒数(+1)だけ待って max_retries 回まで。502・504 などの 5xx は 2・4 秒待って 2 回まで
 (推論の失敗・時間切れは課金されない)。送ったあとの通信の誤りは送り直さない(サーバーが読み終えて課金していることがあるため)。
-画像は 4 MB まで。縮める・メタデータを消すなどの下ごしらえはしない(CLI の yasumaro はする)。
+画像は 4 MB まで。縮める・メタデータを消すなどの下ごしらえはしない(CLI の hieda はする)。
 """
 from __future__ import annotations
 
@@ -21,14 +21,14 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Callable, Dict, Optional, Union
 
-__all__ = ["Client", "YasumaroError", "DEFAULT_BASE_URL", "MAX_IMAGE_BYTES"]
+__all__ = ["Client", "HiedaError", "DEFAULT_BASE_URL", "MAX_IMAGE_BYTES"]
 __version__ = "0.1.0"
 
-DEFAULT_BASE_URL = "https://yasumaro.belayworks.dev"
+DEFAULT_BASE_URL = "https://hieda.belayworks.dev"
 MAX_IMAGE_BYTES = 4 * 1024 * 1024
 
 
-class YasumaroError(Exception):
+class HiedaError(Exception):
     """API の誤り。status は HTTP の状態(通信の誤りは 0)、code は error.code"""
 
     def __init__(self, status: int, code: str, message: str, request_id: Optional[str] = None, retry_after: Optional[int] = None):
@@ -67,10 +67,10 @@ class Client:
         max_server_retries: int = 2,
         sleep: Callable[[float], None] = time.sleep,
     ):
-        self.api_key = (api_key or os.environ.get("YASUMARO_API_KEY", "")).strip()
+        self.api_key = (api_key or os.environ.get("HIEDA_API_KEY", "")).strip()
         if not self.api_key:
-            raise YasumaroError(401, "missing_key", "API キーが無い(api_key か環境変数 YASUMARO_API_KEY)")
-        self.base_url = (base_url or os.environ.get("YASUMARO_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
+            raise HiedaError(401, "missing_key", "API キーが無い(api_key か環境変数 HIEDA_API_KEY)")
+        self.base_url = (base_url or os.environ.get("HIEDA_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
         # 推論は 80 秒で打ち切られる(504)。API は呼ぶ側の timeout を 90 秒以上にと言っている
         self.timeout = timeout
         self.max_retries = max_retries
@@ -88,18 +88,18 @@ class Client:
         retain: Optional[bool] = None,
         content_type: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """画像 1 枚を読む。format は "text" か "lines"。retain=False で X-Jpo-Retain: false"""
+        """画像 1 枚を読む。format は "text" か "lines"。retain=False で X-Hieda-Retain: false"""
         data = image if isinstance(image, (bytes, bytearray)) else Path(image).read_bytes()
         ctype = content_type or _sniff(bytes(data[:16]))
         if ctype is None:
-            raise YasumaroError(415, "unsupported_image", "PNG・JPEG・WebP だけを読める")
+            raise HiedaError(415, "unsupported_image", "PNG・JPEG・WebP だけを読める")
         if len(data) > MAX_IMAGE_BYTES:
-            raise YasumaroError(413, "too_large", f"{len(data) / 1048576:.1f} MB。API は 4 MB まで(先に縮める)")
+            raise HiedaError(413, "too_large", f"{len(data) / 1048576:.1f} MB。API は 4 MB まで(先に縮める)")
         if format not in ("text", "lines"):
-            raise YasumaroError(400, "invalid_parameter", "format は text か lines")
+            raise HiedaError(400, "invalid_parameter", "format は text か lines")
         headers = {"Content-Type": ctype}
         if retain is not None:
-            headers["X-Jpo-Retain"] = "true" if retain else "false"
+            headers["X-Hieda-Retain"] = "true" if retain else "false"
         q = f"?format={format}" + ("&layout=true" if layout else "")
         return self._send("POST", "/v1/ocr" + q, bytes(data), headers)
 
@@ -108,7 +108,7 @@ class Client:
         return self._send("GET", "/v1/usage", None, {})
 
     def _send(self, method: str, path: str, body: Optional[bytes], headers: Dict[str, str]) -> Any:
-        h = {"Authorization": f"Bearer {self.api_key}", "User-Agent": f"yasumaro-py/{__version__}", **headers}
+        h = {"Authorization": f"Bearer {self.api_key}", "User-Agent": f"hieda-py/{__version__}", **headers}
         rate_tries = server_tries = 0
         while True:
             req = urllib.request.Request(self.base_url + path, data=body, headers=h, method=method)
@@ -134,12 +134,12 @@ class Client:
                     self._sleep(2 * 2 ** server_tries)
                     server_tries += 1
                     continue
-                raise YasumaroError(0, "network", str(e.reason)) from None
+                raise HiedaError(0, "network", str(e.reason)) from None
             except (TimeoutError, ConnectionError) as e:
-                raise YasumaroError(0, "network", str(e)) from None
+                raise HiedaError(0, "network", str(e)) from None
 
 
-def _error(e: urllib.error.HTTPError) -> YasumaroError:
+def _error(e: urllib.error.HTTPError) -> HiedaError:
     rid = e.headers.get("x-request-id")
     ra = e.headers.get("Retry-After")
     try:
@@ -151,4 +151,4 @@ def _error(e: urllib.error.HTTPError) -> YasumaroError:
     err = j.get("error") or {}
     code = err.get("code") or j.get("message") or "error"
     msg = err.get("message") or j.get("message") or ""
-    return YasumaroError(e.code, code, msg, rid, int(ra) if ra and ra.strip().isdigit() else None)
+    return HiedaError(e.code, code, msg, rid, int(ra) if ra and ra.strip().isdigit() else None)

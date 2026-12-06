@@ -2,8 +2,8 @@
 //!
 //! 鍵は「送る画像(下ごしらえの後)の SHA-256」と「layout の有無」。応答の JSON をそのまま置く。
 //! layout=true の結果は layout=false の結果を含むので、layout=false で引いて無ければ layout=true の方も見る。
-//! 場所は `YASUMARO_CACHE_DIR`、無ければ OS のキャッシュの場所(Linux は `$XDG_CACHE_HOME/yasumaro`、
-//! 無ければ `~/.cache/yasumaro`。macOS は `~/Library/Caches/yasumaro`、Windows は `%LOCALAPPDATA%\yasumaro`)。
+//! 場所は `HIEDA_CACHE_DIR`、無ければ OS のキャッシュの場所(Linux は `$XDG_CACHE_HOME/hieda`、
+//! 無ければ `~/.cache/hieda`。macOS は `~/Library/Caches/hieda`、Windows は `%LOCALAPPDATA%\hieda`)。
 //! 中身は読んだ文字そのものなので、ファイルは 600(Unix)で作る。消すときはフォルダごと消してよい。
 
 use std::fs;
@@ -24,10 +24,10 @@ impl Cache {
 
     /// 既定の場所
     pub fn default_dir() -> Option<PathBuf> {
-        if let Some(d) = std::env::var_os("YASUMARO_CACHE_DIR").filter(|d| !d.is_empty()) {
+        if let Some(d) = std::env::var_os("HIEDA_CACHE_DIR").filter(|d| !d.is_empty()) {
             return Some(PathBuf::from(d));
         }
-        dirs::cache_dir().map(|d| d.join("yasumaro"))
+        dirs::cache_dir().map(|d| d.join("hieda"))
     }
 
     pub fn dir(&self) -> &Path {

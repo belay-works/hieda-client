@@ -1,26 +1,26 @@
-# yasumaro (Python)
+# hieda (Python)
 
-A thin client for the [Yasumaro](https://yasumaro.belayworks.dev) Japanese OCR API. Standard library only.
+A thin client for the [Hieda](https://hieda.belayworks.dev) Japanese OCR API. Standard library only.
 
 ## Install
 
 ```sh
-pip install "git+https://github.com/belay-works/yasumaro-client#subdirectory=packages/python"
+pip install "git+https://github.com/belay-works/hieda-client#subdirectory=packages/python"
 ```
 
 ## Usage
 
 ```python
-from yasumaro import Client, YasumaroError
+from hieda import Client, HiedaError
 
-c = Client()  # reads YASUMARO_API_KEY and YASUMARO_BASE_URL
+c = Client()  # reads HIEDA_API_KEY and HIEDA_BASE_URL
 r = c.ocr("page.jpg", format="lines", retain=False)
 for line in r["lines"]:
     print(line["confidence"], line["text"])
 print(c.usage())
 ```
 
-Rate-limited and 5xx responses are retried with the same rules as the CLI. Images must already be PNG, JPEG or WebP under 4 MB; for metadata removal, shrinking, caching and batch reading, use the [`yasumaro` CLI](../../README.en.md).
+Rate-limited and 5xx responses are retried with the same rules as the CLI. Images must already be PNG, JPEG or WebP under 4 MB; for metadata removal, shrinking, caching and batch reading, use the [`hieda` CLI](../../README.en.md).
 
 ## Development
 

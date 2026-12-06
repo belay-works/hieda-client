@@ -1,13 +1,13 @@
 [workspace]
 resolver = "3"
-members = ["crates/yasumaro", "crates/yasumaro-cli"]
+members = ["crates/hieda", "crates/hieda-cli"]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
-repository = "https://github.com/belay-works/yasumaro-client"
-homepage = "https://yasumaro.belayworks.dev"
+repository = "https://github.com/belay-works/hieda-client"
+homepage = "https://hieda.belayworks.dev"
 authors = ["Belay Works"]
 rust-version = "1.85"
 
@@ -20,5 +20,5 @@ strip = true
 [profile.dev.package."*"]
 opt-level = 3
 
-[profile.dev.package.yasumaro]
+[profile.dev.package.hieda]
 opt-level = 2

@@ -1,16 +1,16 @@
-# yasumaro-client
+# hieda-client
 
-Command-line tool, Rust library and SDKs for [Yasumaro](https://yasumaro.belayworks.dev), an OCR API for Japanese handwriting, receipts, printed documents and vertical text.
+Command-line tool, Rust library and SDKs for [Hieda](https://hieda.belayworks.dev), an OCR API for Japanese handwriting, receipts, printed documents and vertical text.
 
-[![CI](https://github.com/belay-works/yasumaro-client/actions/workflows/ci.yml/badge.svg)](https://github.com/belay-works/yasumaro-client/actions/workflows/ci.yml)
-[![License](https://img.shields.io/github/license/belay-works/yasumaro-client)](LICENSE)
+[![CI](https://github.com/belay-works/hieda-client/actions/workflows/ci.yml/badge.svg)](https://github.com/belay-works/hieda-client/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/belay-works/hieda-client)](LICENSE)
 [![Rust 1.85+](https://img.shields.io/badge/rust-1.85%2B-orange?logo=rust)](Cargo.toml)
-[![API docs](https://img.shields.io/badge/API-OpenAPI-6BA539?logo=openapiinitiative&logoColor=white)](https://yasumaro.belayworks.dev/openapi.yaml)
+[![API docs](https://img.shields.io/badge/API-OpenAPI-6BA539?logo=openapiinitiative&logoColor=white)](https://hieda.belayworks.dev/openapi.yaml)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/belayworks)
 
 [日本語](README.md)
 
-- **One binary.** `yasumaro` reads files, folders and globs, and also runs as an MCP server.
+- **One binary.** `hieda` reads files, folders and globs, and also runs as an MCP server.
 - **Safe to send.** Strips GPS and other metadata, applies EXIF orientation, masks regions you choose and shrinks images to fit the 4 MB limit without crushing small text.
 - **Never pay twice.** Responses are cached locally by image hash, and interrupted batches resume where they stopped.
 - **Useful output.** Plain text, per-line confidence, JSON, Markdown with HTML tables, hOCR, ALTO and CSV.
@@ -18,20 +18,20 @@ Command-line tool, Rust library and SDKs for [Yasumaro](https://yasumaro.belaywo
 ## Install
 
 ```sh
-cargo install --git https://github.com/belay-works/yasumaro-client yasumaro-cli --locked
+cargo install --git https://github.com/belay-works/hieda-client hieda-cli --locked
 ```
 
-Requires Rust 1.85 or later. Prebuilt binaries for Linux, macOS and Windows are attached to [Releases](https://github.com/belay-works/yasumaro-client/releases) for tagged versions.
+Requires Rust 1.85 or later. Prebuilt binaries for Linux, macOS and Windows are attached to [Releases](https://github.com/belay-works/hieda-client/releases) for tagged versions.
 
 ## Quick start
 
-Create an API key (`jpo_live_...`) in the Yasumaro dashboard, then:
+Create an API key (`hieda_live_...`) in the Hieda dashboard (keys issued earlier as `jpo_live_...` keep working), then:
 
 ```console
-$ export YASUMARO_API_KEY=jpo_live_...
-$ yasumaro usage
+$ export HIEDA_API_KEY=hieda_live_...
+$ hieda usage
 {"free_remaining":300,"prepaid_remaining":0,"metered_this_month":0}
-$ yasumaro ocr memo.jpg --format lines
+$ hieda ocr memo.jpg --format lines
 0.999	h	買い物メモ
 1.000	h	・牛乳 2本
 1.000	h	・食パン(6枚切り)
@@ -41,15 +41,15 @@ $ yasumaro ocr memo.jpg --format lines
 ## Usage
 
 ```sh
-yasumaro ocr memo.jpg                          # text only
-yasumaro ocr invoice.jpg --format md           # blocks in reading order, tables as HTML
-yasumaro ocr scans/ --format json --out out/   # one file per image: out/<name>.json
-yasumaro ocr 'scans/*.jpg' --format csv > lines.csv
-yasumaro ocr id.jpg --mask 100,200,600,260 --no-retain
-yasumaro prepare id.jpg -o check.jpg --mask 100,200,600,260   # write the image that would be sent, no API call
+hieda ocr memo.jpg                          # text only
+hieda ocr invoice.jpg --format md           # blocks in reading order, tables as HTML
+hieda ocr scans/ --format json --out out/   # one file per image: out/<name>.json
+hieda ocr 'scans/*.jpg' --format csv > lines.csv
+hieda ocr id.jpg --mask 100,200,600,260 --no-retain
+hieda prepare id.jpg -o check.jpg --mask 100,200,600,260   # write the image that would be sent, no API call
 ```
 
-Run `yasumaro --help` and `yasumaro <command> --help` for every option.
+Run `hieda --help` and `hieda <command> --help` for every option.
 
 | `--format` | Output |
 |---|---|
@@ -61,14 +61,14 @@ Run `yasumaro --help` and `yasumaro <command> --help` for every option.
 | `alto` | ALTO 4, one `TextLine` per line |
 | `csv` | `file,index,text,confidence,vertical,x0,y0,x1,y1` |
 
-When reading many files, `-j` sets how many requests run at once (default 4). With `--out`, progress is recorded in `<out>/.yasumaro-state.jsonl`, so running the same command again skips finished files.
+When reading many files, `-j` sets how many requests run at once (default 4). With `--out`, progress is recorded in `<out>/.hieda-state.jsonl`, so running the same command again skips finished files.
 
 ### Configuration
 
-The API key can come from the environment or a TOML config file. `yasumaro config` prints the path (on Linux `~/.config/yasumaro/config.toml`; override with `YASUMARO_CONFIG`).
+The API key can come from the environment or a TOML config file. `hieda config` prints the path (on Linux `~/.config/hieda/config.toml`; override with `HIEDA_CONFIG`).
 
 ```toml
-api_key = "jpo_live_..."
+api_key = "hieda_live_..."
 retain = false     # same as --no-retain on every call
 # jobs = 4
 # cache = false
@@ -78,11 +78,11 @@ A config file that contains a key must be readable only by you (`chmod 600`). Ot
 
 | Variable | Purpose |
 |---|---|
-| `YASUMARO_API_KEY` | API key (overrides the file) |
-| `YASUMARO_BASE_URL` | API endpoint |
-| `YASUMARO_RETAIN` | `false` to stop the server from retaining images |
-| `YASUMARO_CONFIG` | Config file path |
-| `YASUMARO_CACHE_DIR` | Cache directory |
+| `HIEDA_API_KEY` | API key (overrides the file) |
+| `HIEDA_BASE_URL` | API endpoint |
+| `HIEDA_RETAIN` | `false` to stop the server from retaining images |
+| `HIEDA_CONFIG` | Config file path |
+| `HIEDA_CACHE_DIR` | Cache directory |
 
 ### Data retention
 
@@ -102,23 +102,23 @@ For batches, the highest code among the failures is returned. Codes 3 and 4 stop
 
 ## MCP server
 
-`yasumaro mcp` is an MCP server over stdio with the tools `ocr_image`, `ocr_files` and `usage`. It uses the same key, cache and retention settings as the CLI.
+`hieda mcp` is an MCP server over stdio with the tools `ocr_image`, `ocr_files` and `usage`. It uses the same key, cache and retention settings as the CLI.
 
 ```sh
-claude mcp add --scope project yasumaro -- yasumaro mcp
+claude mcp add --scope project hieda -- hieda mcp
 ```
 
-An [Agent Skill](skills/yasumaro/SKILL.md) that drives the CLI is also included.
+An [Agent Skill](skills/hieda/SKILL.md) that drives the CLI is also included.
 
 ## Library and SDKs
 
 | Package | Path | Notes |
 |---|---|---|
-| Rust | [`crates/yasumaro`](crates/yasumaro) | Everything the CLI does: client, image preparation, cache, batch reading, output formats. Example: [`examples/read.rs`](crates/yasumaro/examples/read.rs) |
+| Rust | [`crates/hieda`](crates/hieda) | Everything the CLI does: client, image preparation, cache, batch reading, output formats. Example: [`examples/read.rs`](crates/hieda/examples/read.rs) |
 | Python | [`packages/python`](packages/python) | Thin client for `/v1/ocr` and `/v1/usage`, standard library only |
 | TypeScript | [`packages/typescript`](packages/typescript) | Thin client using `fetch`, for Node 18+ and browsers |
 
-The API itself is described in the [OpenAPI spec](https://yasumaro.belayworks.dev/openapi.yaml).
+The API itself is described in the [OpenAPI spec](https://hieda.belayworks.dev/openapi.yaml).
 
 ## Contributing
 

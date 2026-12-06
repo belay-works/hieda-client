@@ -368,7 +368,7 @@ pub fn to_hocr(body: &Value, name: &str) -> String {
     s.push_str("<meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\" />\n");
     let model = body.get("model").and_then(Value::as_str).unwrap_or("");
     s.push_str(&format!(
-        "<meta name=\"ocr-system\" content=\"Yasumaro {}\" />\n",
+        "<meta name=\"ocr-system\" content=\"Hieda {}\" />\n",
         escape(model)
     ));
     s.push_str("<meta name=\"ocr-capabilities\" content=\"ocr_page ocr_carea ocr_line ocrx_word\" />\n</head>\n<body>\n");
@@ -406,7 +406,7 @@ pub fn to_alto(body: &Value, name: &str) -> String {
         escape(name)
     ));
     s.push_str(&format!(
-        "<OCRProcessing ID=\"OCR_0\"><ocrProcessingStep><processingSoftware><softwareCreator>Belay Works</softwareCreator><softwareName>Yasumaro</softwareName><softwareVersion>{}</softwareVersion></processingSoftware></ocrProcessingStep></OCRProcessing>\n",
+        "<OCRProcessing ID=\"OCR_0\"><ocrProcessingStep><processingSoftware><softwareCreator>Belay Works</softwareCreator><softwareName>Hieda</softwareName><softwareVersion>{}</softwareVersion></processingSoftware></ocrProcessingStep></OCRProcessing>\n",
         escape(model)
     ));
     s.push_str("</Description>\n<Layout>\n");
