@@ -18,8 +18,12 @@ export type Block = {
   conf?: number | null; html?: string; unassigned?: boolean;
 };
 export type Charge = { credits: number; free: number; prepaid: number; metered: number };
-export type TextResult = { text: string; min_confidence: number | null; blocks?: Block[]; model: string; usage: Charge };
-export type LinesResult = { lines: Line[]; width: number; height: number; blocks?: Block[]; model: string; usage: Charge };
+/**
+ * retained: サーバーがこの画像と結果を保持したか。応答のヘッダー x-hieda-retained(無ければ旧名 x-jpo-retained)が
+ * "true" なら true、ほかの値なら false、ヘッダーが無ければ null
+ */
+export type TextResult = { text: string; min_confidence: number | null; blocks?: Block[]; model: string; usage: Charge; retained: boolean | null };
+export type LinesResult = { lines: Line[]; width: number; height: number; blocks?: Block[]; model: string; usage: Charge; retained: boolean | null };
 export type Usage = { free_remaining: number; prepaid_remaining: number; metered_this_month: number };
 
 export type OcrOptions = {
@@ -109,15 +113,17 @@ export class Client {
     const headers: Record<string, string> = { "Content-Type": type };
     if (options.retain !== undefined) headers["X-Hieda-Retain"] = options.retain ? "true" : "false";
     const q = `?format=${format}${options.layout ? "&layout=true" : ""}`;
-    return this.#send("POST", `/v1/ocr${q}`, headers, bytes, options.signal);
+    const [body, h] = await this.#send<TextResult | LinesResult>("POST", `/v1/ocr${q}`, headers, bytes, options.signal);
+    const flag = h.get("x-hieda-retained") ?? h.get("x-jpo-retained");
+    return { ...body, retained: flag === null ? null : flag.trim() === "true" };
   }
 
   /** クレジットの残り */
   async usage(signal?: AbortSignal): Promise<Usage> {
-    return this.#send("GET", "/v1/usage", {}, undefined, signal);
+    return (await this.#send<Usage>("GET", "/v1/usage", {}, undefined, signal))[0];
   }
 
-  async #send<T>(method: string, path: string, headers: Record<string, string>, body: Uint8Array | undefined, signal?: AbortSignal): Promise<T> {
+  async #send<T>(method: string, path: string, headers: Record<string, string>, body: Uint8Array | undefined, signal?: AbortSignal): Promise<[T, Headers]> {
     let rateTries = 0, serverTries = 0;
     for (;;) {
       const timeout = AbortSignal.timeout(this.#timeoutMs);
@@ -138,7 +144,7 @@ export class Client {
       try { json = text ? JSON.parse(text) : null; } catch { /* 本文が JSON でない */ }
       if (res.ok) {
         if (json === null) throw new HiedaError(res.status, "network", "応答が JSON でない", requestId);
-        return json as T;
+        return [json as T, res.headers];
       }
       const ra = res.headers.get("retry-after");
       const retryAfter = ra && /^\d+$/.test(ra.trim()) ? Number(ra) : undefined;

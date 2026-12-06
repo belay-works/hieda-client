@@ -77,6 +77,13 @@ class ClientTest(unittest.TestCase):
         self.assertEqual(len(m.seen), 2)
         m.close()
 
+    def test_retained_flag(self):
+        for extra, want in (({"x-hieda-retained": "true"}, True), ({"x-hieda-retained": "false"}, False),
+                            ({"x-jpo-retained": "true"}, True), ({}, None)):
+            m = Mock([(200, LINES, extra)])
+            self.assertIs(self.client(m).ocr(PNG, format="lines")["retained"], want, extra)
+            m.close()
+
     def test_quota_is_not_retried(self):
         m = Mock([(429, {"error": {"code": "quota_exceeded", "message": "上限"}}, {})])
         with self.assertRaises(HiedaError) as c:

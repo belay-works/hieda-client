@@ -2,7 +2,7 @@
 
     from hieda import Client
     c = Client()                       # キーは HIEDA_API_KEY、接続先は HIEDA_BASE_URL(既定 https://hieda.belayworks.dev)
-    r = c.ocr("page.jpg")              # format="text" → r["text"]
+    r = c.ocr("page.jpg")              # format="text" → r["text"]。r["retained"] はサーバーが保持したか(True/False/None)
     r = c.ocr(b"...", format="lines", layout=True, retain=False)
     c.usage()                          # {"free_remaining": ..., "prepaid_remaining": ..., "metered_this_month": ...}
 
@@ -20,7 +20,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Any, Callable, Dict, Optional, Union
+from typing import Any, Callable, Dict, Optional, Tuple, Union
 
 __all__ = ["Client", "HiedaError", "DEFAULT_BASE_URL", "MAX_IMAGE_BYTES"]
 __version__ = "0.1.0"
@@ -91,7 +91,11 @@ class Client:
         retain: Optional[bool] = None,
         content_type: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """画像 1 枚を読む。format は "text" か "lines"。retain=False で X-Hieda-Retain: false"""
+        """画像 1 枚を読む。format は "text" か "lines"。retain=False で X-Hieda-Retain: false
+
+        戻り値は応答の JSON に "retained" を足したもの。応答のヘッダー x-hieda-retained(無ければ旧名 x-jpo-retained)が
+        "true" なら True、ほかの値なら False、ヘッダーが無ければ None
+        """
         data = image if isinstance(image, (bytes, bytearray)) else Path(image).read_bytes()
         ctype = content_type or _sniff(bytes(data[:16]))
         if ctype is None:
@@ -104,20 +108,24 @@ class Client:
         if retain is not None:
             headers["X-Hieda-Retain"] = "true" if retain else "false"
         q = f"?format={format}" + ("&layout=true" if layout else "")
-        return self._send("POST", "/v1/ocr" + q, bytes(data), headers)
+        body, h = self._send("POST", "/v1/ocr" + q, bytes(data), headers)
+        flag = h.get("x-hieda-retained") or h.get("x-jpo-retained")
+        body["retained"] = None if flag is None else flag.strip() == "true"
+        return body
 
     def usage(self) -> Dict[str, int]:
         """クレジットの残り"""
-        return self._send("GET", "/v1/usage", None, {})
+        return self._send("GET", "/v1/usage", None, {})[0]
 
-    def _send(self, method: str, path: str, body: Optional[bytes], headers: Dict[str, str]) -> Any:
+    def _send(self, method: str, path: str, body: Optional[bytes], headers: Dict[str, str]) -> Tuple[Any, Any]:
+        """(応答の JSON, 応答のヘッダー) を返す"""
         h = {"Authorization": f"Bearer {self.api_key}", "User-Agent": f"hieda-py/{__version__}", **headers}
         rate_tries = server_tries = 0
         while True:
             req = urllib.request.Request(self.base_url + path, data=body, headers=h, method=method)
             try:
                 with urllib.request.urlopen(req, timeout=self.timeout) as r:
-                    return json.loads(r.read())
+                    return json.loads(r.read()), r.headers
             except urllib.error.HTTPError as e:
                 err = _error(e)
                 if err.status == 429 and err.code in _WAIT_AND_RETRY and rate_tries < self.max_retries:

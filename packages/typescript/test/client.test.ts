@@ -52,6 +52,16 @@ test("too_many_concurrent waits Retry-After + 1 seconds", async () => {
   assert.equal(m.seen.length, 2);
 });
 
+test("retained comes from x-hieda-retained, then x-jpo-retained", async () => {
+  const cases: Array<[Record<string, string>, boolean | null]> = [
+    [{ "x-hieda-retained": "true" }, true], [{ "x-hieda-retained": "false" }, false], [{ "x-jpo-retained": "true" }, true], [{}, null],
+  ];
+  for (const [h, want] of cases) {
+    const m = mock([[200, LINES, h]]);
+    assert.equal((await m.client.ocr(PNG, "lines")).retained, want);
+  }
+});
+
 test("quota_exceeded is not retried", async () => {
   const m = mock([[429, { error: { code: "quota_exceeded", message: "上限" } }]]);
   await assert.rejects(m.client.ocr(PNG), (e: HiedaError) => e.code === "quota_exceeded" && e.exitCode === 4 && e.requestId === "req-ts");

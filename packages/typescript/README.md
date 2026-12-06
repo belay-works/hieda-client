@@ -10,6 +10,7 @@ import { Client, HiedaError } from "hieda";
 const c = new Client({ apiKey: process.env.HIEDA_API_KEY! });
 const r = await c.ocr(await (await fetch("https://example.com/page.jpg")).blob(), "lines", { retain: false });
 for (const l of r.lines) console.log(l.confidence, l.text);
+console.log(r.retained); // true / false from x-hieda-retained, null if the server did not say
 console.log(await c.usage());
 ```
 

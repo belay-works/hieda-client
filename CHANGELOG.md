@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Python and TypeScript SDKs for `/v1/ocr` and `/v1/usage`.
 - Agent Skill for the CLI.
 - Prebuilt binaries for Linux, macOS and Windows, with `THIRD_PARTY_LICENSES`.
+- Python and TypeScript SDKs return `retained` (from `x-hieda-retained`, falling back to `x-jpo-retained`).
 
 ### Changed
 

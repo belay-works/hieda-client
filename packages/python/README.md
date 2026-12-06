@@ -17,6 +17,7 @@ c = Client()  # reads HIEDA_API_KEY and HIEDA_BASE_URL
 r = c.ocr("page.jpg", format="lines", retain=False)
 for line in r["lines"]:
     print(line["confidence"], line["text"])
+print(r["retained"])  # True / False from x-hieda-retained, None if the server did not say
 print(c.usage())
 ```
 
